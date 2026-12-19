@@ -29,7 +29,7 @@ A first-person life simulation set in a recognizable Nigerian world. The player 
 - Three local competitor firms independently sell, incur costs, restock and adjust prices under stock pressure. Their activity advances in daily simulation steps; they are not individually rendered shopkeeper agents.
 - Business state is stored in the existing local save. This is a lightweight local-market model, not yet a full supply chain, payroll or credit system.
 
-## Current modules
+## Business operations and supply chain (v7)\n- Business owners can place paid supplier orders with distinct price/delivery trade-offs: a standard market wholesaler, cheaper two-day bulk depot, or faster premium distributor. Stock arrives on its scheduled simulation day and counts against storage capacity while in transit.\n- A shop assistant can be hired after funding the business till. Staff generate automatic daily customer sales while the business is open and receive a daily wage; operating overhead and payroll reduce till cash and operating profit.\n- The owner can inject working cash, collect till revenue into their personal wallet, operate the shop manually, change prices, or close it. The till is distinct from personal cash.\n- This remains a compact local-business model: supplier delivery and staff are simulated on day advancement, not as fully animated independent agents.\n\n## Current modules
 - `index.html`: immersive onboarding and HUD.
 - `immersive-game.js`: character profile, personal needs, money, inventory, jobs, local interactions, reputation and local persistence.
 - `immersive-world.js`: Three.js first-person controller, city blocks, procedural buildings, trees, articulated pedestrians and traffic.
