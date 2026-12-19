@@ -10,6 +10,13 @@ A first-person life simulation set in a recognizable Nigerian world. The player 
 - Politics is a progression path, not the opening screen.
 - Governance must be visible in the world: public works, services, transport, jobs and citizen response.
 
+## Current personal-life systems (v4)
+- Save migration preserves existing v3 characters and upgrades them to v4.
+- Household finances now include weekly rent, arrears and a recurring monthly utility contribution.
+- Work is shift-based: the player must spend eight in-game hours and manage energy/hunger before earning a wage. Daily repeat-pay exploits are blocked.
+- The in-world phone exposes cash/bank balances, rent status, completed shifts and a banking interaction.
+- Sleep and work advance the simulation clock through each hour, applying needs changes and recurring bills rather than jumping the clock without consequences.
+
 ## Current modules
 - `index.html`: immersive onboarding and HUD.
 - `immersive-game.js`: character profile, personal needs, money, inventory, jobs, local interactions, reputation and local persistence.
