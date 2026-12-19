@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),money=n=>'₦'+Math.round(n).toLocaleStr
 const states=['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','FCT','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'];
 const cities={lagos:'Lagos',abuja:'Abuja',ph:'Port Harcourt',ibadan:'Ibadan',kano:'Kano',enugu:'Enugu'};
 let player=null,world=null,nearby=null,timer=null;
-try{const s=JSON.parse(localStorage.getItem('mandate-life-v3'));if(s?.version===3)player=s;}catch{}
+try{const s=JSON.parse(localStorage.getItem('mandate-life-v3'));if(s?.version>=3)player=s;}catch{}
 states.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;$('originState').append(o);});
 $('beginBtn').onclick=()=>{$('startScreen').classList.add('hidden');$('setupScreen').classList.remove('hidden');};
 $('startLife').onclick=()=>{const name=$('playerName').value.trim();if(name.length<2){$('playerName').focus();return;}player={version:3,profile:{name,origin:$('originState').value,city:$('startCity').value,background:$('background').value},day:1,hour:7,money:({trader:125000,artisan:95000,civil:110000,graduate:85000})[$('background').value],bank:0,hunger:82,energy:90,hygiene:88,mood:75,health:100,inventory:['Phone','Clothes','House key'],employed:false,job:null,relationships:0,reputation:0,party:null,news:['You have arrived. Your new life begins.']};player.news.unshift('You moved to '+cities[player.profile.city]+'.');persist();startWorld();};
