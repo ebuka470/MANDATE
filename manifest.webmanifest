@@ -1,0 +1,19 @@
+{
+  "name": "MANDATE — Republic of Nambara",
+  "short_name": "MANDATE",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#101a20",
+  "theme_color": "#101a20",
+  "description": "A fictional African political and country-management simulation.",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "64x64",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
