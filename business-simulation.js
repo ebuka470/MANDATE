@@ -5,7 +5,7 @@ export const BUSINESS_TYPES = {
 };
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),round50=n=>Math.max(50,Math.round(n/50)*50);
 export function createBusinessSimulation(profile,save,onEvent=()=>{}){
- const city=profile.city,state=save||{city,lastDay:1,player:null,firms:[]};state.city=city;
+ const city=profile.city,state=save||{city,lastDay:1,player:null,firms:[]};state.city=city;state.lastDay=state.lastDay||state.day||1;
  if(!state.firms?.length)state.firms=[{id:'npc-1',name:'Mama Bisi Stores',type:'provisions',stock:48,cash:120000,price:1,customers:0,revenue:0},{id:'npc-2',name:'Corner Choice',type:'food',stock:52,cash:95000,price:1.04,customers:0,revenue:0},{id:'npc-3',name:'Unity Traders',type:'accessories',stock:36,cash:150000,price:.97,customers:0,revenue:0}];
  state.player=state.player||null;
  function create(type,name){const spec=BUSINESS_TYPES[type];if(!spec||state.player)return{ok:false,message:'You already own a business, or this type is unavailable.'};state.player={name:name||spec.name,type,stock:0,unitPrice:spec.unitPrice,revenue:0,expenses:0,profit:0,totalSales:0,customers:0,open:true};return{ok:true};}
