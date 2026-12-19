@@ -33,23 +33,15 @@ function save(){localStorage.setItem('mandate-save-v2',JSON.stringify(state))}
 function note(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
 function log(title,body,type='Briefing'){state.news.unshift({title,body,type});state.news=state.news.slice(0,12)}
 function world(){
- const host=$('world');scene=new THREE.Scene();scene.background=new THREE.Color(0x1b3037);scene.fog=new THREE.Fog(0x1b3037,11,24);
- camera=new THREE.PerspectiveCamera(40,host.clientWidth/host.clientHeight,.1,100);camera.position.set(7,8,10);
- renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;host.appendChild(renderer.domElement);
- controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI/2.08;controls.minDistance=5;controls.maxDistance=17;controls.target.set(0,0,0);
- scene.add(new THREE.HemisphereLight(0xc8e2d9,0x263a34,2));const sun=new THREE.DirectionalLight(0xffe2b3,2);sun.position.set(-4,9,5);sun.castShadow=true;scene.add(sun);
- const sea=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:0x24444a}));sea.rotation.x=-Math.PI/2;sea.position.y=-.3;scene.add(sea);
- const pts=[[-3.1,-2.7],[-1.7,-3.1],[-.2,-3],[1.4,-2.5],[2.8,-1.7],[3.1,-.3],[2.8,1.2],[1.8,2.1],[.5,2.3],[-.7,2],[-2.2,1.6],[-3,.5],[-3.3,-1]];
- const shape=new THREE.Shape();shape.moveTo(...pts[0]);pts.slice(1).forEach(p=>shape.lineTo(...p));shape.closePath();
- const land=new THREE.Mesh(new THREE.ShapeGeometry(shape,24),new THREE.MeshStandardMaterial({color:0x7e9678,side:THREE.DoubleSide}));land.rotation.x=-Math.PI/2;land.position.y=-.18;scene.add(land);
- regions.forEach((r,i)=>{const tile=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,.09,6),new THREE.MeshStandardMaterial({color:[0x547b70,0x6e8b72,0x557e83,0x8b8460,0x78917b,0x4e7f86][i],transparent:true,opacity:.82}));tile.position.set(r.x,.02,r.z);tile.userData={id:r.id,kind:'region'};scene.add(tile);objects.push(tile);
- for(let j=0;j<(i===4?23:12);j++){const a=j*2.399,rad=.18+(j%5)*.12,h=.15+((j*7+i*3)%9)*.045;const b=new THREE.Mesh(new THREE.BoxGeometry(.09+(j%3)*.02,h,.09+(j%3)*.02),new THREE.MeshStandardMaterial({color:j%4===0?0xd7c69b:j%3===0?0x9bb9a4:0x6e8a85}));b.position.set(r.x+Math.cos(a)*rad,h/2+.09,r.z+Math.sin(a)*rad);scene.add(b);}
- const pin=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.45,8),new THREE.MeshStandardMaterial({color:i===4?0xe0bd70:0xdce8d6}));pin.position.set(r.x,.34,r.z);scene.add(pin);
- const crown=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshStandardMaterial({color:i===4?0xe0bd70:0xdce8d6}));crown.position.set(r.x,.59,r.z);crown.userData={id:r.id,kind:'region'};scene.add(crown);objects.push(crown);
+ const host=$('world');
+ const districtToZone={central:'central',maitama:'north',wuse:'east',garki:'west',asokoro:'coast',utako:'highlands'};
+ const worldApi=createNigeriaWorld({
+  host,
+  onSelect:id=>{state.selected=districtToZone[id]||'central';render();},
+  modeButton:$('worldMode'),
+  resetButton:$('resetCamera')
  });
- raycaster=new THREE.Raycaster();mouse=new THREE.Vector2();renderer.domElement.addEventListener('pointerup',e=>{const rect=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(mouse,camera);const hit=raycaster.intersectObjects(objects)[0];if(hit){state.selected=hit.object.userData.id;render();}});$('resetCamera').onclick=()=>{camera.position.set(7,8,10);controls.target.set(0,0,0)};
- const resize=()=>{const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)};new ResizeObserver(resize).observe(host);
- (function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)})();
+ scene=worldApi.scene;camera=worldApi.camera;renderer=worldApi.renderer;controls=worldApi.controls;
 }
 function metrics(){const s=state.stats;const vals=[['TREASURY','₦'+state.budget+'bn','Available funds'],['GDP GROWTH',s.gdp.toFixed(1)+'%','Annual estimate'],['INFLATION',s.inflation.toFixed(1)+'%','Consumer prices'],['APPROVAL',state.approval+'%','Public approval']];$('statusStrip').innerHTML=vals.map(v=>'<div class="metric"><label>'+v[0]+'</label><strong>'+v[1]+'</strong><small>'+v[2]+'</small></div>').join('');}
 function render(){const r=regions.find(x=>x.id===state.selected)||regions[4];$('phasePill').textContent=state.phase.toUpperCase();$('dateLabel').textContent=state.phase==='campaign'?'ELECTION YEAR · '+state.year:' '+monthName(state.month)+' · '+state.year;metrics();
