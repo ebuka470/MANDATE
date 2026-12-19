@@ -32,7 +32,19 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),M(0x8e9a72));ground
 for(let z=-90;z<=220;z+=28){const r=new THREE.Mesh(new THREE.PlaneGeometry(400,7),road);r.rotation.x=-Math.PI/2;r.position.set(110,.015,z);scene.add(r);for(let x=-80;x<300;x+=9){const d=new THREE.Mesh(new THREE.PlaneGeometry(2,.12),line);d.rotation.x=-Math.PI/2;d.position.set(x,.025,z);scene.add(d);}}
 for(let x=-80;x<=300;x+=28){const r=new THREE.Mesh(new THREE.PlaneGeometry(7,400),road);r.rotation.x=-Math.PI/2;r.position.set(x,.016,60);scene.add(r);}
 const buildingMats=[0xd7c9ae,0xb7c5bd,0xc4b39a,0x9baca7,0xe0d7c5].map(M);
-zones.forEach((z,zi)=>{for(let i=0;i<28;i++){const x=z[1]+(Math.random()-.5)*46,zz=z[2]+(Math.random()-.5)*46,w=4+Math.random()*8,d=4+Math.random()*8,h=5+Math.random()*(zi===1?20:12),b=new THREE.Group(),body=B(w,h,d,buildingMats[(i+zi)%5]);body.position.y=h/2;body.castShadow=true;b.add(body);const roof=B(w+.2,.35,d+.2,M(0x716f63));roof.position.y=h+.18;b.add(roof);b.position.set(x,0,zz);scene.add(b);}for(let i=0;i<12;i++){const x=z[1]+(Math.random()-.5)*50,zz=z[2]+(Math.random()-.5)*50,t=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,1.7,7),M(0x654a35));t.position.set(x,.85,zz);scene.add(t);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.1,10,8),M(0x47744d));crown.position.set(x,2.1,zz);scene.add(crown);}});
+zones.forEach((z,zi)=>{for(let i=0;i<28;i++){const x=z[1]+(Math.random()-.5)*46,zz=z[2]+(Math.random()-.5)*46,w=4+Math.random()*8,d=4+Math.random()*8,h=5+Math.random()*(zi===1?20:12),b=new THREE.Group(),body=B(w,h,d,buildingMats[(i+zi)%5]);body.position.y=h/2;body.castShadow=true;b.add(body);const roof=B(w+.2,.35,d+.2,M([0x716f63,0x6b5147,0x80786b][(i+zi)%3]));roof.position.y=h+.18;b.add(roof);
+ // Facade rhythm: recessed-looking glazing, concrete frames and a varied entrance.
+ const glass=M([0x526d70,0x405b61,0x71817b][(i+zi)%3]),frame=M(0xe0d6c3),front=d/2+.012;
+ const cols=Math.max(1,Math.min(4,Math.floor(w/2.1))),rows=Math.max(1,Math.min(5,Math.floor((h-1.8)/2.3)));
+ for(let rr=0;rr<rows;rr++)for(let cc=0;cc<cols;cc++){
+  const ww=Math.min(.72,(w-.8)/cols*.55),wh=.9,wx=-w/2+(cc+.5)*w/cols,wy=1.55+rr*Math.max(1.8,(h-2)/Math.max(1,rows));
+  const pane=B(ww,wh,.055,glass);pane.position.set(wx,wy,front);b.add(pane);
+  const sill=B(ww+.12,.09,.12,frame);sill.position.set(wx,wy-.52,front+.015);b.add(sill);
+ }
+ const door=B(1.05,2.15,.09,M(0x604a39));door.position.set(-w*.22,1.08,front+.025);b.add(door);
+ if(i%3===0){const awning=B(Math.min(w*.72,3.8),.12,1.05,M([0x9b5943,0x47776c,0xb18a4e][i%3]));awning.position.set(w*.12,2.45,front+.48);b.add(awning);}
+ if(i%4===0){const tank=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.85,10),M(0x777e78));tank.position.set(w*.2,h+.78,0);b.add(tank);}
+ b.position.set(x,0,zz);scene.add(b);}for(let i=0;i<12;i++){const x=z[1]+(Math.random()-.5)*50,zz=z[2]+(Math.random()-.5)*50,t=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,1.7,7),M(0x654a35));t.position.set(x,.85,zz);scene.add(t);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.1,10,8),M(0x47744d));crown.position.set(x,2.1,zz);scene.add(crown);}});
 // Starter home and nearby street furniture.
 zones.forEach(z=>{const home=new THREE.Group(),hm=B(13,5,10,M(0xd5c5a6));hm.position.y=2.5;home.add(hm);const roof=B(14,.5,11,M(0x714c3e));roof.position.y=5.2;home.add(roof);const door=B(1.5,2.7,.12,M(0x503b2d));door.position.set(0,1.35,5.08);home.add(door);home.position.set(z[1]+5,0,z[2]+7);scene.add(home);});
 const people=[];zones.forEach(z=>{for(let i=0;i<10;i++)people.push(citizen(scene,z[1]+(Math.random()-.5)*30,z[2]+(Math.random()-.5)*30,i));});const cars=[];for(let i=0;i<36;i++)cars.push(car(scene,-70+Math.random()*330,-84+Math.random()*270,[0xe0ddd1,0x355e66,0xb59c68,0x9b4d3c,0x272d30][i%5],i%2?'z':'x'));
