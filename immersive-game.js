@@ -1,13 +1,14 @@
 import {createLifeWorld} from './immersive-world.js';
+import {createCityEconomy,CITY_DATA} from './city-simulation.js';
 const $=id=>document.getElementById(id),money=n=>'₦'+Math.round(n).toLocaleString('en-NG');
 const states=['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','FCT','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'];
 const cities={lagos:'Lagos',abuja:'Abuja',ph:'Port Harcourt',ibadan:'Ibadan',kano:'Kano',enugu:'Enugu'};
-let player=null,world=null,nearby=null,timer=null;
+let player=null,world=null,nearby=null,timer=null,cityEconomy=null;
 try{const s=JSON.parse(localStorage.getItem('mandate-life-v3'));if(s?.version>=3)player=s;}catch{}
 states.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;$('originState').append(o);});
 $('beginBtn').onclick=()=>{$('startScreen').classList.add('hidden');$('setupScreen').classList.remove('hidden');};
 $('startLife').onclick=()=>{const name=$('playerName').value.trim();if(name.length<2){$('playerName').focus();return;}player={version:3,profile:{name,origin:$('originState').value,city:$('startCity').value,background:$('background').value},day:1,hour:7,money:({trader:125000,artisan:95000,civil:110000,graduate:85000})[$('background').value],bank:0,hunger:82,energy:90,hygiene:88,mood:75,health:100,inventory:['Phone','Clothes','House key'],employed:false,job:null,relationships:0,reputation:0,party:null,news:['You have arrived. Your new life begins.']};player.news.unshift('You moved to '+cities[player.profile.city]+'.');persist();startWorld();};
-function startWorld(){$('startScreen').classList.add('hidden');$('setupScreen').classList.add('hidden');$('hud').classList.remove('hidden');world=createLifeWorld({host:$('world'),onInteract:interact,onMove:updateWorld});const pos={lagos:[5,1.7,15],abuja:[115,1.7,15],ph:[225,1.7,15],ibadan:[5,1.7,125],kano:[115,1.7,125],enugu:[225,1.7,125]}[player.profile.city];world.camera.position.set(...pos);world.controls.getObject().position.set(...pos);updateHud();timer=setInterval(tick,12000);}
+function startWorld(){$('startScreen').classList.add('hidden');$('setupScreen').classList.add('hidden');$('hud').classList.remove('hidden');cityEconomy=createCityEconomy(player.profile,player.cityEconomy||null,msg=>{player.news.unshift(msg);});player.cityEconomy=cityEconomy.save();world=createLifeWorld({host:$('world'),onInteract:interact,onMove:updateWorld});const pos={lagos:[5,1.7,15],abuja:[115,1.7,15],ph:[225,1.7,15],ibadan:[5,1.7,125],kano:[115,1.7,125],enugu:[225,1.7,125]}[player.profile.city];world.camera.position.set(...pos);world.controls.getObject().position.set(...pos);updateHud();timer=setInterval(tick,12000);}
 function persist(){localStorage.setItem('mandate-life-v3',JSON.stringify(player));}
 function updateHud(){$('hudName').textContent=player.profile.name;$('hudMoney').textContent=money(player.money);$('needs').innerHTML=[['Hunger',player.hunger],['Energy',player.energy],['Hygiene',player.hygiene],['Mood',player.mood]].map(([n,v])=>'<span class="need">'+n+' <b>'+Math.round(v)+'</b></span>').join('');}
 function updateWorld(d){nearby=d.nearby;$('hudLocation').textContent=d.zone+', Nigeria';$('interaction').classList.toggle('hidden',!nearby);if(nearby)$('interactionText').textContent=nearby.name;}
@@ -127,3 +128,44 @@ function banking(){
  action('Deposit all cash',()=>{if(player.money<=0){alert('You have no cash to deposit.');return;}player.bank+=player.money;player.news.unshift('You deposited all available cash.');player.money=0;});
 }
 if(player){ensureLifeSystems();updateHud();}
+
+
+// --- City life systems v5: live neighbourhood markets and inter-city transport ---
+function activeCity(){return CITY_DATA[player.profile.city]||CITY_DATA.lagos;}
+function shop(){
+ if(!cityEconomy)cityEconomy=createCityEconomy(player.profile,player.cityEconomy||null,msg=>player.news.unshift(msg));
+ const stock=cityEconomy.inventory(player.day);
+ show('<h2>Neighbourhood market</h2><p>'+activeCity().markets.join(' · ')+' supply this neighbourhood. Prices reflect the local cost level. Stock replenishes over time.</p><div class="statline"><span>Your cash</span><b>'+money(player.money)+'</b></div>');
+ stock.forEach(g=>{
+  const line=document.createElement('div');line.className='statline';line.innerHTML='<span>'+g.name+'<small style="display:block;color:#a8b2ad">₦'+g.price.toLocaleString('en-NG')+' · '+g.qty+' in stock</small></span>';
+  $('actionContent').append(line);
+  const b=document.createElement('button');b.textContent='Buy · '+money(g.price);b.disabled=g.qty<1||player.money<g.price;b.onclick=()=>{
+   const result=cityEconomy.buy(g.id,1,player.day);if(!result.ok){alert(result.message);return;}
+   player.money-=result.cost;
+   player.hunger=Math.min(100,player.hunger+(result.good.hunger||0));
+   player.hygiene=Math.min(100,player.hygiene+(result.good.hygiene||0));
+   player.mood=Math.min(100,player.mood+(result.good.mood||0));
+   if(g.id==='soap'||g.id==='detergent')player.inventory.push(result.good.name);
+   player.cityEconomy=cityEconomy.save();persist();updateHud();shop();
+  };$('actionContent').append(b);
+ });
+}
+function transport(){
+ const destinations=Object.entries(CITY_DATA).filter(([key])=>key!==player.profile.city);
+ show('<h2>Inter-city transport</h2><p>Choose a destination. Fares vary by route. Travel advances the clock and changes the city you live in.</p><div class="statline"><span>Current city</span><b>'+activeCity().name+'</b></div>');
+ destinations.forEach(([key,city])=>{
+  const fare=cityEconomy?cityEconomy.fare(key):1800;
+  action('Travel to '+city.name+' · '+money(fare),()=>{
+   if(player.money<fare){alert('You cannot afford this fare.');return;}
+   player.money-=fare;advanceHours(4);player.profile.city=key;
+   player.cityEconomy=player.cityEconomy||{};
+   cityEconomy=createCityEconomy(player.profile,player.cityEconomy,msg=>player.news.unshift(msg));
+   player.cityEconomy=cityEconomy.save();
+   const positions={lagos:[5,1.7,15],abuja:[115,1.7,15],ph:[225,1.7,15],ibadan:[5,1.7,125],kano:[115,1.7,125],enugu:[225,1.7,125]};
+   if(world?.travelTo)world.travelTo(key);
+   else if(world){const p=positions[key];world.camera.position.set(...p);world.controls.getObject().position.set(...p);}
+   player.news.unshift('You arrived in '+city.name+'. You are now settling into a new city.');
+   $('hudLocation').textContent=city.name+', Nigeria';persist();updateHud();
+  });
+ });
+}
