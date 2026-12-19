@@ -1,81 +1,39 @@
-# MANDATE — Technical architecture and mechanics
+# MANDATE — Nigeria: architecture and production plan
 
 ## Product definition
-Single-player political and country-management simulator in fictional Nambara. Full lifecycle: campaign, election, presidency, opposition and subsequent elections. Tone is serious with occasional dry humour.
+A 3D Nigerian governance and national-management simulator. Real Nigerian geography, states, cities, cultural context and recognisable present-day public challenges; fictional parties, candidates and player-facing political actors. Elections remain central to the complete lifecycle: party formation, campaigning, voting, governing, opposition and subsequent elections.
 
-## Runtime architecture
-- **Presentation:** HTML5, CSS and vanilla JavaScript; mobile-first responsive layout.
-- **3D world:** Three.js + OrbitControls. Procedural terrain, six selectable regions, roads, city building clusters, landmarks and touch orbit/zoom.
-- **Simulation:** deterministic domain data plus bounded stochastic national events; one monthly government tick.
-- **Persistence:** versioned JSON state in localStorage; browser-local save.
-- **PWA:** Web App Manifest and service worker cache the local app shell and logo. Three.js remains a CDN dependency in this MVP.
+## Runtime
+- Mobile-first HTML/CSS/JavaScript PWA.
+- Three.js world engine in `world-engine.js`; game rules and UI in `game.js`.
+- Versioned local JSON save in localStorage (schema v2).
+- Render loop independent from monthly simulation ticks.
 
-### Runtime flow
-```
-Touch UI / navigation
-        |
-Game state + command handlers
-        |--------------------------|
-Three.js world                Simulation rules
-Regions / cities              Campaign + election
-Camera / picking              Fiscal + policy ticks
-        |                      Projects + events
-        |--------------------------|
-           Versioned save state
-                 |
-             localStorage
-```
+## World engine
+The current scene is a procedural Federal Capital District prototype inspired by Abuja's urban form. It includes a road grid, modular buildings, a central civic landmark, trees, selectable district zones, articulated procedural pedestrians and moving vehicles. Strategic and street-level camera modes share the same scene. Rendering uses capped pixel ratio, fog, instancing-ready modular geometry, shadow maps and a visibility pause.
 
-## Data model
-Root save object:
-- `version`: save schema version.
-- `phase`: campaign, results, government or opposition.
-- `year`, `month`, `term`: calendar and term progression.
-- `candidate`, `party`, `manifesto`: player political identity.
-- `visits`, `spent`: campaign visits and expenditure.
-- `won`, `approval`, `budget`: political and fiscal state.
-- `stats`: GDP growth, inflation, jobs, power, health, education, revenue, debt and trust.
-- `regions`: regional support values keyed by stable region IDs.
-- `policies`, `projects`: implemented policies and active delivery queue.
-- `news`, `history`, `election`: narrative feed, player record and latest result.
-- `selected`: currently inspected region.
+## Simulation architecture
+Separate domains are planned:
+1. Geography: 36 states + FCT, six geopolitical zones, cities, LGAs, districts and transport links.
+2. Population: demographic cohorts, households, employment, migration, needs and service access.
+3. Economy: production, prices, jobs, taxes, federal revenue, transfers, debt and public expenditure.
+4. Public services: electricity, roads, water, education, healthcare, housing and security.
+5. Government: federal executive, ministries, legislature, courts, audit and independent institutions; state and local government responsibilities.
+6. Politics: parties, candidates, campaigns, turnout, constituency-level results, legislative seats, coalitions, opposition and re-election.
+7. Presentation: citizen/vehicle animation, world events, news, sound and inspection tools.
 
-Authored content is separated into region, policy, project and event definition arrays. Stable IDs are used for save references; display names are not keys.
-
-## World model
-Six regions: Northreach, Highlands, Eastern March, Westbank, Central Province and Southern Coast. Each has a regional capital, population weight, wealth index, issue priorities and world coordinates. Cities are represented by procedural building clusters in this first iteration. Future world expansion should introduce city districts, street networks, landmarks, service buildings, streamed neighbourhood scenes and level-of-detail tiers.
-
-## Core mechanics
-
-### Campaign
-1. Register candidate and party.
-2. Choose one manifesto priority: jobs, roads, power, healthcare or education.
-3. Visit regions and hold rallies. Each rally costs 10 campaign units and increases regional support; matching local priorities yields a stronger effect.
-4. Election requires at least two regional visits.
-5. National vote is population-weighted from regional support; a governing mandate requires at least 50% of the vote and 61 of 120 seats.
-
-### Presidency
-- Each action advances one month.
-- Treasury receives simplified revenue and pays baseline expenditure.
-- Debt, inflation, GDP, jobs and approval update through a compact rules model.
-- Policies have upfront costs and modify national indicators.
-- Projects consume capital immediately, progress monthly and apply benefits on completion.
-- National events create short-term trade-offs.
-- A term concludes after four simulated years, opening another election.
-
-### Opposition
-Defeat is not game over. The player can advance time, maintain a party and launch another campaign. The wider political lifecycle is intended to continue across repeated elections.
-
-### Economy and institutions
-Current indicators are bounded game indices, not calibrated forecasts. The current cabinet is represented through Finance, Interior, Infrastructure, Health, Education and Energy briefings. Parliament, courts, audit institutions, regional governors, civil-service capacity, procurement oversight and federal transfers are planned systems, not fully simulated in this build.
+## Current playable loop
+The existing campaign, election, presidency, opposition, policy and project loop is retained as a prototype. The current election is still based on six geopolitical-zone aggregates. This is temporary and must be replaced by state/constituency calculations before a full Nigeria simulation.
 
 ## Production roadmap
-1. Replace procedural city clusters with explorable city districts and distinct landmarks.
-2. Introduce seeded randomness and explainable election/event calculations.
-3. Model ministry capacity, parliamentary passage, regional/federal responsibilities and procurement.
-4. Split public finance into revenue sources, payroll, subsidies, debt service and capital expenditure.
-5. Add IndexedDB migrations, save import/export, unit tests and balance telemetry.
-6. Bundle Three.js locally for genuinely offline 3D operation.
+1. Establish the city-world visual and interaction foundation (current milestone).
+2. Replace zone-only election results with all 36 states + FCT and explainable turnout/vote/seat calculations.
+3. Build the national geographic data model and state-level government/fiscal responsibilities.
+4. Add autonomous citizen cohorts, households, jobs, services and economic feedback loops.
+5. Replace placeholder procedural people/vehicles with optimized, authored rigged assets and animation state machines.
+6. Add project construction sites, contractors, procurement, delivery schedules and visible service outcomes.
+7. Add parliament, courts, civil service, federal transfers, state budgets and institutional checks.
+8. Add save migrations, import/export, deterministic seeds, automated tests, profiling and offline engine bundling.
 
-## Performance
-Use instanced meshes for repeated buildings and trees, cap device pixel ratio, pause rendering in background tabs, and stream city districts by camera distance. Keep simulation ticks independent of render frame rate.
+## Performance principles
+Do not simulate every citizen at full fidelity. Use high-detail nearby agents, lower-cost distant crowds, aggregated off-screen population cohorts, level-of-detail, instancing, capped shadow casters, adaptive render resolution and simulation ticks independent of frame rate.
