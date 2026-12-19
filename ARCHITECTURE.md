@@ -23,6 +23,12 @@ A first-person life simulation set in a recognizable Nigerian world. The player 
 - Inter-city travel offers all other playable cities, charges a route fare, advances the simulation clock and moves the player to the destination city spawn.
 - Pedestrians now follow broad daily routines tied to the in-game clock: home, commute, work, market/social time and return home. This is a lightweight ambient routine layer, not a full citizen-economy agent simulation.
 
+## Local business economy (v6)
+- `business-simulation.js` adds player-owned provision shops, food stalls and phone-accessory kiosks, each with distinct setup capital, stock capacity, unit economics and daily operating costs.
+- Players can open a business at a neighbourhood market arcade, buy inventory in batches, serve customers, change prices and close/reopen. Sales enter the player wallet; inventory purchases and daily overhead affect operating profit.
+- Three local competitor firms independently sell, incur costs, restock and adjust prices under stock pressure. Their activity advances in daily simulation steps; they are not individually rendered shopkeeper agents.
+- Business state is stored in the existing local save. This is a lightweight local-market model, not yet a full supply chain, payroll or credit system.
+
 ## Current modules
 - `index.html`: immersive onboarding and HUD.
 - `immersive-game.js`: character profile, personal needs, money, inventory, jobs, local interactions, reputation and local persistence.
