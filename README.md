@@ -1,32 +1,38 @@
-# MANDATE — Republic of Nambara
+# MANDATE — Nigeria
 
-A mobile-first political and national-management simulator set in a fictional African republic.
+A mobile-first 3D Nigerian governance and national-management simulation. Nigeria's geography, cities and public-policy challenges provide the setting; political parties, candidates and player-facing political actors are fictional.
 
 ## Run locally
-Serve the repository root over HTTP(S), then open it in a modern browser. For example:
+Serve the repository root over HTTP(S), then open it in a modern browser.
 
 ```bash
 python -m http.server 8000
 ```
 
-Open `http://localhost:8000`. On Android Chrome, use **Add to Home screen**.
+## Current playable foundation
+- A procedural 3D Federal Capital District inspired by Abuja's urban form.
+- Strategic aerial and street-level camera modes.
+- Animated traffic and articulated pedestrian characters.
+- Selectable capital districts.
+- Existing campaign, election, government, policy, project and opposition loop retained.
+- Version 2 local save under `mandate-save-v2`; the previous prototype save is left untouched.
+- Mobile-first PWA shell.
 
 ## Controls
-- Drag the 3D country map to orbit; pinch/scroll to zoom.
-- Tap a region or use its region button to inspect its city and priorities.
-- Register a candidate and party, select a manifesto priority, then campaign in at least two regions.
-- Contest the election. A victory begins the presidency; defeat moves the player into opposition.
-- In government, fund policies and infrastructure projects, then advance months.
-- Game state is saved locally in the browser under `mandate-save`.
+- Drag to orbit; pinch/scroll to zoom.
+- Tap a district to inspect it.
+- Use **Street view** and **Strategic view** to change camera perspective.
+- Campaign in at least two geopolitical zones before contesting the election.
+- Govern through policies and capital projects; advance the simulation month by month.
 
 ## Project files
 - `index.html` — application shell
-- `styles.css` — responsive mobile interface
-- `game.js` — Three.js world, election and government simulation
-- `manifest.webmanifest` — installable web-app metadata
-- `sw.js` — same-origin shell caching
-- `logo.png` — generated app icon
-- `ARCHITECTURE.md` — architecture and game specification
+- `styles.css` — responsive interface
+- `game.js` — campaign, election and national simulation
+- `world-engine.js` — 3D city, people, traffic and camera modes
+- `manifest.json` — install metadata
+- `sw.js` — app-shell cache
+- `ARCHITECTURE.md` — system design and roadmap
 
-## Current limitations
-This is an early playable prototype. City environments are procedural building clusters, not yet street-level explorable districts. Three.js and OrbitControls load from jsDelivr, so the first launch and 3D engine require internet; the service worker caches the local app shell, not the external 3D engine. Simulation values are game abstractions, not real-world economic forecasts. The country, parties and political actors are fictional.
+## Honest scope
+This is the first visual foundation, not a complete Nigeria-scale simulation. The capital is a procedural prototype, not a surveyed reconstruction of Abuja. The current election model still uses six geopolitical-zone abstractions; it does not yet model all 36 states and the FCT, constituencies, parliament or state governments. People and vehicles are prototype procedural models. Three.js still loads from a CDN, so first launch needs internet. The economic indicators remain game abstractions, not forecasts.
