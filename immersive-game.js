@@ -1,14 +1,15 @@
 import {createLifeWorld} from './immersive-world.js';
 import {createCityEconomy,CITY_DATA} from './city-simulation.js';
+import {createBusinessSimulation,BUSINESS_TYPES} from './business-simulation.js';
 const $=id=>document.getElementById(id),money=n=>'₦'+Math.round(n).toLocaleString('en-NG');
 const states=['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','FCT','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'];
 const cities={lagos:'Lagos',abuja:'Abuja',ph:'Port Harcourt',ibadan:'Ibadan',kano:'Kano',enugu:'Enugu'};
-let player=null,world=null,nearby=null,timer=null,cityEconomy=null;
+let player=null,world=null,nearby=null,timer=null,cityEconomy=null,businessSim=null;
 try{const s=JSON.parse(localStorage.getItem('mandate-life-v3'));if(s?.version>=3)player=s;}catch{}
 states.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;$('originState').append(o);});
 $('beginBtn').onclick=()=>{$('startScreen').classList.add('hidden');$('setupScreen').classList.remove('hidden');};
 $('startLife').onclick=()=>{const name=$('playerName').value.trim();if(name.length<2){$('playerName').focus();return;}player={version:3,profile:{name,origin:$('originState').value,city:$('startCity').value,background:$('background').value},day:1,hour:7,money:({trader:125000,artisan:95000,civil:110000,graduate:85000})[$('background').value],bank:0,hunger:82,energy:90,hygiene:88,mood:75,health:100,inventory:['Phone','Clothes','House key'],employed:false,job:null,relationships:0,reputation:0,party:null,news:['You have arrived. Your new life begins.']};player.news.unshift('You moved to '+cities[player.profile.city]+'.');persist();startWorld();};
-function startWorld(){$('startScreen').classList.add('hidden');$('setupScreen').classList.add('hidden');$('hud').classList.remove('hidden');cityEconomy=createCityEconomy(player.profile,player.cityEconomy||null,msg=>{player.news.unshift(msg);});player.cityEconomy=cityEconomy.save();world=createLifeWorld({host:$('world'),onInteract:interact,onMove:updateWorld,getTime:()=>player.hour});const pos={lagos:[5,1.7,15],abuja:[115,1.7,15],ph:[225,1.7,15],ibadan:[5,1.7,125],kano:[115,1.7,125],enugu:[225,1.7,125]}[player.profile.city];world.camera.position.set(...pos);world.controls.getObject().position.set(...pos);updateHud();timer=setInterval(tick,12000);}
+function startWorld(){$('startScreen').classList.add('hidden');$('setupScreen').classList.add('hidden');$('hud').classList.remove('hidden');cityEconomy=createCityEconomy(player.profile,player.cityEconomy||null,msg=>{player.news.unshift(msg);});player.cityEconomy=cityEconomy.save();businessSim=createBusinessSimulation(player.profile,player.businessEconomy||null,msg=>player.news.unshift(msg));player.businessEconomy=businessSim.snapshot();world=createLifeWorld({host:$('world'),onInteract:interact,onMove:updateWorld,getTime:()=>player.hour});const pos={lagos:[5,1.7,15],abuja:[115,1.7,15],ph:[225,1.7,15],ibadan:[5,1.7,125],kano:[115,1.7,125],enugu:[225,1.7,125]}[player.profile.city];world.camera.position.set(...pos);world.controls.getObject().position.set(...pos);updateHud();timer=setInterval(tick,12000);}
 function persist(){localStorage.setItem('mandate-life-v3',JSON.stringify(player));}
 function updateHud(){$('hudName').textContent=player.profile.name;$('hudMoney').textContent=money(player.money);$('needs').innerHTML=[['Hunger',player.hunger],['Energy',player.energy],['Hygiene',player.hygiene],['Mood',player.mood]].map(([n,v])=>'<span class="need">'+n+' <b>'+Math.round(v)+'</b></span>').join('');}
 function updateWorld(d){nearby=d.nearby;$('hudLocation').textContent=d.zone+', Nigeria';$('interaction').classList.toggle('hidden',!nearby);if(nearby)$('interactionText').textContent=nearby.name;}
@@ -17,7 +18,7 @@ function show(html){$('actionContent').innerHTML=html;$('actionModal').classList
 function close(){ $('actionModal').classList.add('hidden');}
 $('actionClose').onclick=close;
 function action(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();close();persist();updateHud();};$('actionContent').append(b);}
-function interact(){if(!nearby)return;switch(nearby.action){case'home':home();break;case'shop':shop();break;case'work':work();break;case'transport':transport();break;case'community':community();break;}}
+function interact(){if(!nearby)return;switch(nearby.action){case'home':home();break;case'shop':shop();break;case'work':work();break;case'transport':transport();break;case'community':community();break;case'business':business();break;}}
 function home(){show('<h2>Your home</h2><p>A modest rented room. A place to return to.</p><div class="statline"><span>Cash</span><b>'+money(player.money)+'</b></div>');action('Sleep and rest',()=>{player.energy=Math.min(100,player.energy+45);player.hunger=Math.max(0,player.hunger-8);player.hour=(player.hour+7)%24;player.news.unshift('You rested at home.');});action('Check belongings',()=>show('<h2>Your belongings</h2><p>'+player.inventory.join(' · ')+'</p><p>Cash '+money(player.money)+' · Bank '+money(player.bank)+'</p>'));}
 function shop(){show('<h2>Neighbourhood shop</h2><p>Food and everyday essentials.</p><div class="statline"><span>Food and drink</span><b>₦2,500</b></div><div class="statline"><span>Toiletries</span><b>₦3,000</b></div>');action('Buy food · ₦2,500',()=>{if(player.money<2500)return alert('Not enough money.');player.money-=2500;player.hunger=Math.min(100,player.hunger+35);player.mood=Math.min(100,player.mood+4);});action('Buy toiletries · ₦3,000',()=>{if(player.money<3000)return alert('Not enough money.');player.money-=3000;player.hygiene=Math.min(100,player.hygiene+30);player.inventory.push('Toiletries');});}
 function work(){if(player.employed){show('<h2>Your job</h2><p>'+player.job.title+'</p><p>Daily wage '+money(player.job.pay)+'</p>');return;}show('<h2>Employment office</h2><p>Find an entry-level opportunity.</p>');[{title:'Retail assistant',pay:12000},{title:'Office clerk',pay:16000},{title:'Delivery rider',pay:14000},{title:'Junior technician',pay:19000}].forEach(j=>action('Apply: '+j.title+' · '+money(j.pay)+'/day',()=>{player.employed=true;player.job=j;player.news.unshift('You were hired as '+j.title+'.');}));}
@@ -69,6 +70,7 @@ function advanceHours(hours){
    player.hygiene=Math.max(0,player.hygiene-.25);
   }
  }
+ if(businessSim){businessSim.advanceTo(player.day);player.businessEconomy=businessSim.snapshot();}
 }
 function collectRent(){
  const due=player.household.rent+(player.household.rentArrears||0);
@@ -119,6 +121,7 @@ function phone(){
  $('saveBtn').onclick=()=>{persist();alert('Saved.');};
  $('politicsBtn').onclick=politics;
  $('workPhoneBtn').onclick=()=>{ $('phone').classList.add('hidden');work();};
+ $('businessPhoneBtn').onclick=()=>{ $('phone').classList.add('hidden');business();};
  $('bankBtn').onclick=banking;
 }
 function banking(){
@@ -127,11 +130,32 @@ function banking(){
  action('Withdraw ₦5,000',()=>{if(player.bank<5000){alert('Insufficient bank balance.');return;}player.bank-=5000;player.money+=5000;player.news.unshift('You withdrew ₦5,000 from your bank account.');});
  action('Deposit all cash',()=>{if(player.money<=0){alert('You have no cash to deposit.');return;}player.bank+=player.money;player.news.unshift('You deposited all available cash.');player.money=0;});
 }
-if(player){ensureLifeSystems();updateHud();}
+if(player){ensureLifeSystems();businessSim=createBusinessSimulation(player.profile,player.businessEconomy||null,msg=>player.news.unshift(msg));updateHud();}
 
 
 // --- City life systems v5: live neighbourhood markets and inter-city transport ---
 function activeCity(){return CITY_DATA[player.profile.city]||CITY_DATA.lagos;}
+
+function business(){
+ ensureLifeSystems();
+ if(!businessSim)businessSim=createBusinessSimulation(player.profile,player.businessEconomy||null,msg=>player.news.unshift(msg));
+ const p=businessSim.state.player;
+ if(!p){
+  show('<h2>Start a local business</h2><p>Build an enterprise in '+activeCity().name+'. Buy stock, serve customers and cover daily operating costs.</p><div class="statline"><span>Available cash</span><b>'+money(player.money)+'</b></div>');
+  Object.entries(BUSINESS_TYPES).forEach(([key,s])=>{
+   const b=document.createElement('button');b.textContent='Open '+s.name+' · '+money(s.setup);b.disabled=player.money<s.setup;
+   b.onclick=()=>{if(player.money<s.setup)return alert('You need more working capital.');const r=businessSim.create(key,s.name);if(!r.ok)return alert(r.message);player.money-=s.setup;player.businessEconomy=businessSim.snapshot();player.news.unshift('You opened '+s.name+' in '+activeCity().name+'.');persist();updateHud();business();};
+   $('actionContent').append(b);const d=document.createElement('p');d.textContent=s.description+' Unit cost '+money(s.unitCost)+' · suggested price '+money(s.unitPrice)+'.';$('actionContent').append(d);
+  });return;
+ }
+ const s=BUSINESS_TYPES[p.type];
+ show('<h2>'+p.name+'</h2><p>'+activeCity().name+' · '+s.name+' · '+(p.open?'Open':'Closed')+'</p><div class="statline"><span>Stock</span><b>'+p.stock+' units</b></div><div class="statline"><span>Unit price</span><b>'+money(p.unitPrice)+'</b></div><div class="statline"><span>Revenue</span><b>'+money(p.revenue)+'</b></div><div class="statline"><span>Operating profit</span><b>'+money(p.profit)+'</b></div><div class="statline"><span>Daily overhead</span><b>'+money(s.dailyCost)+'</b></div><p>Competitors: '+businessSim.state.firms.map(f=>f.name+' · '+f.stock+' units').join(' / ')+'</p>');
+ action('Buy 10 stock units · '+money(s.unitCost*10),()=>{const r=businessSim.buyStock(10);if(!r.ok)return alert(r.message);if(player.money<r.cost){p.stock-=10;p.expenses-=r.cost;p.profit+=r.cost;return alert('Not enough cash.');}player.money-=r.cost;player.businessEconomy=businessSim.snapshot();});
+ action('Serve up to 10 customers',()=>{const r=businessSim.sell(10,player.day);if(!r.ok)return alert(r.message);player.money+=r.revenue;player.businessEconomy=businessSim.snapshot();player.news.unshift(p.name+' served '+r.sold+' customers and earned '+money(r.revenue)+'.');});
+ action('Change selling price',()=>{const v=Number(prompt('New unit price (naira):',String(p.unitPrice)));if(Number.isFinite(v)&&v>=50&&v<=50000){p.unitPrice=Math.round(v);player.businessEconomy=businessSim.snapshot();}else alert('Enter a price between ₦50 and ₦50,000.');});
+ action(p.open?'Close business':'Reopen business',()=>{p.open=!p.open;player.businessEconomy=businessSim.snapshot();});
+}
+
 function shop(){
  if(!cityEconomy)cityEconomy=createCityEconomy(player.profile,player.cityEconomy||null,msg=>player.news.unshift(msg));
  const stock=cityEconomy.inventory(player.day);
