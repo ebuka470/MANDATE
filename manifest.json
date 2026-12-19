@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "MANDATE — Republic of Nambara",
+  "name": "MANDATE — Nigeria",
   "short_name": "MANDATE",
-  "description": "A fictional African political and country-management simulation.",
+  "description": "A 3D Nigerian governance and national-management simulation with fictional political actors.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
