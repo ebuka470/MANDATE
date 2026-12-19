@@ -1,39 +1,39 @@
-# MANDATE — Nigeria: architecture and production plan
+# MANDATE — Nigeria: immersive simulation architecture
 
-## Product definition
-A 3D Nigerian governance and national-management simulator. Real Nigerian geography, states, cities, cultural context and recognisable present-day public challenges; fictional parties, candidates and player-facing political actors. Elections remain central to the complete lifecycle: party formation, campaigning, voting, governing, opposition and subsequent elections.
+## Product premise
+A first-person life simulation set in a recognizable Nigerian world. The player begins as a private citizen with a home, personal needs, money, belongings, employment prospects and relationships. Public life and politics emerge through play. Political parties and candidates are fictional; Nigerian geography, states, institutions, cultural context and current structural challenges provide the setting.
 
-## Runtime
-- Mobile-first HTML/CSS/JavaScript PWA.
-- Three.js world engine in `world-engine.js`; game rules and UI in `game.js`.
-- Versioned local JSON save in localStorage (schema v2).
-- Render loop independent from monthly simulation ticks.
+## Experience principles
+- The world is the primary interface. No dashboard as the start screen.
+- First-person movement and environmental interaction are the default.
+- Personal systems are surfaced through an in-world phone/inventory, not a permanent management dashboard.
+- Politics is a progression path, not the opening screen.
+- Governance must be visible in the world: public works, services, transport, jobs and citizen response.
 
-## World engine
-The current scene is a procedural Federal Capital District prototype inspired by Abuja's urban form. It includes a road grid, modular buildings, a central civic landmark, trees, selectable district zones, articulated procedural pedestrians and moving vehicles. Strategic and street-level camera modes share the same scene. Rendering uses capped pixel ratio, fog, instancing-ready modular geometry, shadow maps and a visibility pause.
+## Current modules
+- `index.html`: immersive onboarding and HUD.
+- `immersive-game.js`: character profile, personal needs, money, inventory, jobs, local interactions, reputation and local persistence.
+- `immersive-world.js`: Three.js first-person controller, city blocks, procedural buildings, trees, articulated pedestrians and traffic.
+- `game.js` / `world-engine.js`: retained legacy prototype, not currently loaded by the app shell.
 
-## Simulation architecture
-Separate domains are planned:
-1. Geography: 36 states + FCT, six geopolitical zones, cities, LGAs, districts and transport links.
-2. Population: demographic cohorts, households, employment, migration, needs and service access.
-3. Economy: production, prices, jobs, taxes, federal revenue, transfers, debt and public expenditure.
-4. Public services: electricity, roads, water, education, healthcare, housing and security.
-5. Government: federal executive, ministries, legislature, courts, audit and independent institutions; state and local government responsibilities.
-6. Politics: parties, candidates, campaigns, turnout, constituency-level results, legislative seats, coalitions, opposition and re-election.
-7. Presentation: citizen/vehicle animation, world events, news, sound and inspection tools.
+## Simulation domains to complete
+1. Character and household: needs, housing, possessions, family, relationships, health, education and personal finances.
+2. World: 36 states + FCT, cities, roads, public transport, shops, workplaces, schools, hospitals, markets and government facilities.
+3. People: households, jobs, schedules, purchasing, migration, social networks and local needs.
+4. Economy: firms, wages, prices, rent, production, taxes, public budgets, debt and trade.
+5. Public services: power, water, roads, education, healthcare, sanitation and safety.
+6. Politics: civic participation, parties, primaries, campaigns, elections, constituency results, parliament, executive, opposition and re-election.
+7. Governance: federal/state/local responsibilities, ministries, budgets, procurement, projects, civil service, oversight and public accountability.
+8. Presentation: authored character rigs, animation state machines, sound, weather, lighting, interiors and interaction feedback.
 
-## Current playable loop
-The existing campaign, election, presidency, opposition, policy and project loop is retained as a prototype. The current election is still based on six geopolitical-zone aggregates. This is temporary and must be replaced by state/constituency calculations before a full Nigeria simulation.
+## Development sequence
+- First-person onboarding and personal-life vertical slice (current build).
+- Robust movement, interaction targeting, interiors, saving and mobile performance.
+- Full daily schedules, employment, household economy, relationships and business ownership.
+- State/federal world data and simulation engine.
+- Local civic participation, election cycle and federal governance.
+- Visible project construction and public-service outcomes.
+- Content/asset production, profiling, deterministic simulation tests and offline dependency bundling.
 
-## Production roadmap
-1. Establish the city-world visual and interaction foundation (current milestone).
-2. Replace zone-only election results with all 36 states + FCT and explainable turnout/vote/seat calculations.
-3. Build the national geographic data model and state-level government/fiscal responsibilities.
-4. Add autonomous citizen cohorts, households, jobs, services and economic feedback loops.
-5. Replace placeholder procedural people/vehicles with optimized, authored rigged assets and animation state machines.
-6. Add project construction sites, contractors, procurement, delivery schedules and visible service outcomes.
-7. Add parliament, courts, civil service, federal transfers, state budgets and institutional checks.
-8. Add save migrations, import/export, deterministic seeds, automated tests, profiling and offline engine bundling.
-
-## Performance principles
-Do not simulate every citizen at full fidelity. Use high-detail nearby agents, lower-cost distant crowds, aggregated off-screen population cohorts, level-of-detail, instancing, capped shadow casters, adaptive render resolution and simulation ticks independent of frame rate.
+## Performance strategy
+Nearby characters use full animation; distant population is represented with lower-cost agents or aggregated simulation. Use instancing, level of detail, capped shadow casters, adaptive render scale and simulation ticks independent of render frames. Avoid simulating all citizens at full fidelity.
