@@ -4,14 +4,14 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#101a20",
   "theme_color": "#101a20",
   "description": "A fictional African political and country-management simulation.",
   "icons": [
     {
       "src": "logo.png",
-      "sizes": "64x64",
+      "sizes": "32x32",
       "type": "image/png",
       "purpose": "any"
     }
