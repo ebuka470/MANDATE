@@ -1,0 +1,18 @@
+export const BUSINESS_TYPES = {
+ provisions:{name:'Provision shop',setup:35000,unitCost:420,unitPrice:650,capacity:80,demand:18,dailyCost:850,description:'Everyday essentials and household goods.'},
+ food:{name:'Food stall',setup:28000,unitCost:280,unitPrice:500,capacity:70,demand:24,dailyCost:1100,description:'Affordable meals for workers and passers-by.'},
+ accessories:{name:'Phone accessories kiosk',setup:55000,unitCost:1100,unitPrice:1750,capacity:55,demand:10,dailyCost:950,description:'Chargers, cables and basic phone accessories.'}
+};
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),round50=n=>Math.max(50,Math.round(n/50)*50);
+export function createBusinessSimulation(profile,save,onEvent=()=>{}){
+ const city=profile.city,state=save||{city,lastDay:1,player:null,firms:[]};state.city=city;
+ if(!state.firms?.length)state.firms=[{id:'npc-1',name:'Mama Bisi Stores',type:'provisions',stock:48,cash:120000,price:1,customers:0,revenue:0},{id:'npc-2',name:'Corner Choice',type:'food',stock:52,cash:95000,price:1.04,customers:0,revenue:0},{id:'npc-3',name:'Unity Traders',type:'accessories',stock:36,cash:150000,price:.97,customers:0,revenue:0}];
+ state.player=state.player||null;
+ function create(type,name){const spec=BUSINESS_TYPES[type];if(!spec||state.player)return{ok:false,message:'You already own a business, or this type is unavailable.'};state.player={name:name||spec.name,type,stock:0,unitPrice:spec.unitPrice,revenue:0,expenses:0,profit:0,totalSales:0,customers:0,open:true};return{ok:true};}
+ function buyStock(qty){const p=state.player;if(!p)return{ok:false,message:'Start a business first.'};const s=BUSINESS_TYPES[p.type],n=Math.floor(qty),cost=n*s.unitCost;if(n<1||p.stock+n>s.capacity)return{ok:false,message:'That quantity exceeds your storage capacity.'};p.stock+=n;p.expenses+=cost;p.profit-=cost;return{ok:true,cost};}
+ function factor(day){return ({lagos:1.13,abuja:1.02,ph:1.08,ibadan:.96,kano:.93,enugu:.98}[city]||1)*(.88+((day*7)%9)*.035);}
+ function sell(qty,day){const p=state.player;if(!p||!p.open)return{ok:false,message:'Your business is closed.'};const s=BUSINESS_TYPES[p.type],n=Math.floor(qty);if(n<1||p.stock<n)return{ok:false,message:'Not enough stock available.'};const sold=Math.min(n,Math.max(1,Math.round(s.demand*factor(day))));const revenue=sold*p.unitPrice;p.stock-=sold;p.revenue+=revenue;p.profit+=revenue-sold*s.unitCost;p.totalSales+=sold;p.customers+=sold;return{ok:true,sold,revenue,remaining:p.stock};}
+ function advanceTo(day){const end=Math.min(day,Math.max(state.lastDay||1,1)+180);for(let d=(state.lastDay||1)+1;d<=end;d++){state.firms.forEach(f=>{const s=BUSINESS_TYPES[f.type],demand=Math.max(2,Math.round(s.demand*factor(d)*f.price)),sold=Math.min(f.stock,demand),revenue=sold*round50(s.unitPrice*f.price);f.stock-=sold;f.customers+=sold;f.revenue+=revenue;f.cash+=revenue-s.dailyCost;f.stock=Math.min(100,f.stock+Math.max(5,Math.round(s.capacity*.32)));f.price=clamp(f.price+(f.stock<8?.025:f.stock>55?-.012:0),.82,1.28);});if(state.player?.open){const p=state.player;p.expenses+=BUSINESS_TYPES[p.type].dailyCost;p.profit-=BUSINESS_TYPES[p.type].dailyCost;if(p.stock===0&&d%3===0)onEvent(p.name+' is out of stock. Restock to serve customers.');}}state.lastDay=Math.max(state.lastDay||1,day);}
+ function snapshot(){return{city,day:state.lastDay||1,player:state.player,firms:state.firms.map(f=>({...f}))};}
+ return{state,create,buyStock,sell,advanceTo,snapshot,types:BUSINESS_TYPES};
+}
