@@ -42,3 +42,88 @@ function government(){const g=player.government;if(!g){player.office=null;return
  stay('Advance the administration',()=>{player.day+=30;player.hour=8;g.treasury+=18000000000-g.policies.length*2500000000;g.approval=Math.max(10,Math.min(90,g.approval+(Math.random()>.48?1:-1)));player.news.unshift('A month has passed in government. Revenue and expenditure were reconciled.');if(player.day>=365*4){player.office=null;player.candidate=true;player.news.unshift('Your first presidential term has ended. The next election approaches.');}});}
 if(player)startWorld();else $('startScreen').classList.remove('hidden');
 window.addEventListener('beforeunload',persist);
+
+// --- Deeper personal-life and household economy layer (v4 save migration) ---
+function ensureLifeSystems(){
+ if(player.version<4){player.version=4;player.household=player.household||{rent:18000,rentDueDay:8,rentArrears:0};player.bank=player.bank||0;player.workedDays=player.workedDays||0;player.business=player.business||null;player.expenses=player.expenses||{food:0,transport:0,rent:0};player.news.unshift('Your personal finances now track work, rent and everyday spending.');persist();}
+ player.household=player.household||{rent:18000,rentDueDay:8,rentArrears:0};
+ player.expenses=player.expenses||{food:0,transport:0,rent:0};
+ player.workedDays=player.workedDays||0;
+}
+function advanceHours(hours){
+ for(let i=0;i<hours;i++){
+  player.hour++;
+  if(player.hour>=24){
+   player.hour=0;player.day++;
+   player.hunger=Math.max(0,player.hunger-10);
+   player.energy=Math.max(0,player.energy-5);
+   player.hygiene=Math.max(0,player.hygiene-7);
+   player.mood=Math.max(0,player.mood-2);
+   if(player.day%7===1)collectRent();
+   if(player.day%30===1)collectUtilities();
+  }else{
+   player.hunger=Math.max(0,player.hunger-1.15);
+   if(player.hour>=22||player.hour<6)player.energy=Math.max(0,player.energy-1.3);
+   else player.energy=Math.max(0,player.energy-.35);
+   player.hygiene=Math.max(0,player.hygiene-.25);
+  }
+ }
+}
+function collectRent(){
+ const due=player.household.rent+(player.household.rentArrears||0);
+ if(player.money>=due){player.money-=due;player.household.rentArrears=0;player.expenses.rent+=player.household.rent;player.news.unshift('Weekly rent paid: '+money(player.household.rent)+'.');}
+ else{player.household.rentArrears=due;player.mood=Math.max(0,player.mood-7);player.news.unshift('Rent is overdue. Your landlord is requesting payment.');}
+}
+function collectUtilities(){
+ const bill=4500;
+ if(player.money>=bill){player.money-=bill;player.news.unshift('Monthly electricity and water contribution paid: '+money(bill)+'.');}
+ else{player.news.unshift('You could not cover the household utility contribution this month.');player.mood=Math.max(0,player.mood-3);}
+}
+function tick(){
+ ensureLifeSystems();
+ advanceHours(1);
+ if(player.hunger<20)player.mood=Math.max(0,player.mood-.4);
+ if(player.energy<15)player.mood=Math.max(0,player.mood-.3);
+ persist();updateHud();
+}
+function work(){
+ ensureLifeSystems();
+ if(player.employed){
+  show('<h2>Work</h2><p>'+player.job.title+' · '+money(player.job.pay)+' per completed shift.</p><p>Work is no longer passive income. Complete a shift to earn your wage.</p>');
+  action('Complete today’s shift · 8 hours',()=>{
+   if(player.workedDay===player.day){alert('You have already completed a shift today.');return;}
+   if(player.energy<20){alert('You are too exhausted to work a full shift. Rest first.');return;}
+   if(player.hunger<15){alert('You need food before taking a shift.');return;}
+   advanceHours(8);player.energy=Math.max(0,player.energy-24);player.hunger=Math.max(0,player.hunger-8);
+   player.money+=player.job.pay;player.workedDay=player.day;player.workedDays++;
+   player.news.unshift('You completed an 8-hour shift as '+player.job.title+' and earned '+money(player.job.pay)+'.');
+  });
+  action('Resign from this job',()=>{player.employed=false;player.job=null;player.news.unshift('You resigned from your job.');});
+  return;
+ }
+ show('<h2>Employment office</h2><p>Choose a job. Wages are paid only after completing an eight-hour shift.</p>');
+ [{title:'Retail assistant',pay:12000,energy:20},{title:'Office clerk',pay:16000,energy:17},{title:'Delivery rider',pay:14000,energy:24},{title:'Junior technician',pay:19000,energy:22}].forEach(j=>action('Apply: '+j.title+' · '+money(j.pay)+'/shift',()=>{player.employed=true;player.job=j;player.news.unshift('You were hired as '+j.title+'. Your first shift is available now.');}));
+}
+function home(){
+ ensureLifeSystems();
+ show('<h2>Your home</h2><p>A modest rented room. Your household has recurring costs.</p><div class="statline"><span>Weekly rent</span><b>'+money(player.household.rent)+'</b></div><div class="statline"><span>Rent arrears</span><b>'+money(player.household.rentArrears||0)+'</b></div>');
+ action('Sleep · 7 hours',()=>{advanceHours(7);player.energy=Math.min(100,player.energy+58);player.hunger=Math.max(0,player.hunger-5);player.mood=Math.min(100,player.mood+5);player.news.unshift('You slept and recovered at home.');});
+ action('Pay rent early',()=>{const due=player.household.rent+(player.household.rentArrears||0);if(player.money<due){alert('You do not have enough cash to pay the rent.');return;}player.money-=due;player.household.rentArrears=0;player.expenses.rent+=player.household.rent;player.news.unshift('You paid '+money(due)+' toward rent.');});
+ action('Inspect belongings',()=>show('<h2>Your belongings</h2><p>'+player.inventory.join(' · ')+'</p><p>Cash '+money(player.money)+' · Bank '+money(player.bank)+'</p>'));
+}
+function phone(){
+ ensureLifeSystems();
+ const rentDue=player.household.rent+(player.household.rentArrears||0);
+ $('phoneContent').innerHTML='<h2>Personal</h2><div class="phone-item"><b>Profile</b><small>'+player.profile.name+' · '+player.profile.origin+' · '+cities[player.profile.city]+'</small></div><div class="phone-item"><b>Wallet</b><small>Cash '+money(player.money)+' · Bank '+money(player.bank)+'</small></div><div class="phone-item"><b>Household</b><small>Weekly rent '+money(player.household.rent)+' · Outstanding '+money(player.household.rentArrears||0)+'</small></div><div class="phone-item"><b>Work</b><small>'+(player.employed?player.job.title+' · '+money(player.job.pay)+' per shift':'Unemployed')+' · '+player.workedDays+' shifts completed</small></div><div class="phone-item"><b>Life</b><small>Day '+player.day+' · '+String(player.hour).padStart(2,'0')+':00 · '+(player.employed?'Employed':'Unemployed')+'</small></div><div class="phone-item"><b>Relationships</b><small>'+player.relationships+' connections · Reputation '+player.reputation+'</small></div><div class="phone-item"><b>Recent events</b><small>'+player.news.slice(0,6).join('<br>')+'</small></div><button class="phone-action" id="bankBtn">Banking</button><button class="phone-action" id="workPhoneBtn">Work</button><button class="phone-action" id="politicsBtn">Politics & public life</button><button class="phone-action" id="saveBtn">Save game</button>';
+ $('saveBtn').onclick=()=>{persist();alert('Saved.');};
+ $('politicsBtn').onclick=politics;
+ $('workPhoneBtn').onclick=()=>{ $('phone').classList.add('hidden');work();};
+ $('bankBtn').onclick=banking;
+}
+function banking(){
+ show('<h2>Banking</h2><p>Move money between your cash and bank balance.</p><div class="statline"><span>Cash</span><b>'+money(player.money)+'</b></div><div class="statline"><span>Bank</span><b>'+money(player.bank)+'</b></div>');
+ action('Deposit ₦5,000',()=>{if(player.money<5000){alert('Not enough cash.');return;}player.money-=5000;player.bank+=5000;player.news.unshift('You deposited ₦5,000 into your bank account.');});
+ action('Withdraw ₦5,000',()=>{if(player.bank<5000){alert('Insufficient bank balance.');return;}player.bank-=5000;player.money+=5000;player.news.unshift('You withdrew ₦5,000 from your bank account.');});
+ action('Deposit all cash',()=>{if(player.money<=0){alert('You have no cash to deposit.');return;}player.bank+=player.money;player.news.unshift('You deposited all available cash.');player.money=0;});
+}
+if(player){ensureLifeSystems();updateHud();}
