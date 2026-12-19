@@ -182,6 +182,7 @@ function transport(){
   action('Travel to '+city.name+' · '+money(fare),()=>{
    if(player.money<fare){alert('You cannot afford this fare.');return;}
    player.money-=fare;advanceHours(4);player.profile.city=key;
+   businessSim=createBusinessSimulation(player.profile,player.businessEconomy||null,msg=>player.news.unshift(msg));player.businessEconomy=businessSim.snapshot();
    player.cityEconomy=player.cityEconomy||{};
    cityEconomy=createCityEconomy(player.profile,player.cityEconomy,msg=>player.news.unshift(msg));
    player.cityEconomy=cityEconomy.save();
