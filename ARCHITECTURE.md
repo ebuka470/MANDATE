@@ -17,6 +17,12 @@ A first-person life simulation set in a recognizable Nigerian world. The player 
 - The in-world phone exposes cash/bank balances, rent status, completed shifts and a banking interaction.
 - Sleep and work advance the simulation clock through each hour, applying needs changes and recurring bills rather than jumping the clock without consequences.
 
+## City simulation systems (v5)
+- `city-simulation.js` defines six playable city economies with local price indices, market identities, staple-goods inventories, stock depletion, timed restocking and route fares.
+- Neighbourhood market purchases consume cash and stock and apply item-specific effects to hunger, hygiene and mood.
+- Inter-city travel offers all other playable cities, charges a route fare, advances the simulation clock and moves the player to the destination city spawn.
+- Pedestrians now follow broad daily routines tied to the in-game clock: home, commute, work, market/social time and return home. This is a lightweight ambient routine layer, not a full citizen-economy agent simulation.
+
 ## Current modules
 - `index.html`: immersive onboarding and HUD.
 - `immersive-game.js`: character profile, personal needs, money, inventory, jobs, local interactions, reputation and local persistence.
