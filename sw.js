@@ -1,4 +1,4 @@
-const CACHE='mandate-life-shell-v8';
+const CACHE='mandate-life-shell-v9';
 const SHELL=['./','./index.html','./styles.css','./immersive-game.js','./immersive-world.js','./city-simulation.js','./business-simulation.js','./manifest.json','./logo.png','./icon.svg','./icon-192.png','./manifest.json'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
